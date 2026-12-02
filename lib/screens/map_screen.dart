@@ -236,9 +236,11 @@ class _MapScreenState extends State<MapScreen> {
             },
             child: Transform.rotate(
               angle: angleRad,
-              child: const Icon(
+              child: Icon(
                 Icons.navigation, // стрелка
-                color: Colors.black87,
+                color: Theme.of(ctx).brightness == Brightness.dark
+                    ? const Color(0xFF4FC3F7)
+                    : Colors.black87,
                 size: 24,
               ),
             ),
@@ -370,10 +372,12 @@ class _MapScreenState extends State<MapScreen> {
                     },
                   ),
                   children: [
-                    // OpenStreetMap tiles
+                    // OpenStreetMap / CARTO Dark Matter tiles
                     TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      urlTemplate: _isDarkTheme(context)
+                          ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+                          : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      subdomains: const ['a', 'b', 'c', 'd'],
                       userAgentPackageName: 'com.dolphinart.nsk_transport_map',
                       tileSize: 256,
                     ),
@@ -410,6 +414,22 @@ class _MapScreenState extends State<MapScreen> {
                       child: _buildVehicleBubble(),
                     ),
                   ),
+
+                // Атрибуция тайлов
+                Align(
+                  alignment: Alignment.bottomRight,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      _isDarkTheme(context)
+                          ? '© OpenStreetMap contributors, © CARTO'
+                          : '© OpenStreetMap contributors',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Colors.black54,
+                          ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -417,6 +437,9 @@ class _MapScreenState extends State<MapScreen> {
       ),
     );
   }
+
+  bool _isDarkTheme(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
 
   Widget _buildRouteDropdown() {
     final onlineCount = _vehicleMarkers.length;
