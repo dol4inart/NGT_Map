@@ -173,7 +173,9 @@ class _MapScreenState extends State<MapScreen> {
                 child: Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFF696969),
+                    color: Theme.of(ctx).brightness == Brightness.dark
+                        ? const Color(0xFF696969)
+                        : Colors.white,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.15),
@@ -183,10 +185,12 @@ class _MapScreenState extends State<MapScreen> {
                     ],
                   ),
                   padding: const EdgeInsets.all(6),
-                  child: const Icon(
+                  child: Icon(
                     Icons.directions_bus,
                     size: 16,
-                    color: Color(0xFFDCDCDC),
+                    color: Theme.of(ctx).brightness == Brightness.dark
+                        ? const Color(0xFFDCDCDC)
+                        : Colors.blue.shade700,
                   ),
                 ),
               ),
@@ -238,9 +242,11 @@ class _MapScreenState extends State<MapScreen> {
             },
             child: Transform.rotate(
               angle: angleRad,
-              child: const Icon(
+              child: Icon(
                 Icons.navigation, // стрелка
-                color: Color(0xFF9ACD32),
+                color: Theme.of(ctx).brightness == Brightness.dark
+                    ? const Color(0xFF9ACD32)
+                    : Colors.black87,
                 size: 24,
               ),
             ),
