@@ -105,26 +105,22 @@ class FavoritesService {
     final favorites = await getFavorites();
     final jsonStr = exportToJson(favorites);
     final bytes = utf8.encode(jsonStr);
-    final path = await FilePicker.platform.saveFile(
+    final uri = await FilePickerPlatform.instance.saveFile(
       fileName: exportFileName,
       bytes: bytes,
-      type: FileType.custom,
-      allowedExtensions: ['json'],
+      mimeType: 'application/json',
     );
-    return path != null;
+    return uri != null;
   }
 
   Future<int> importFromFile() async {
-    final result = await FilePicker.platform.pickFiles(
+    final file = await FilePickerPlatform.instance.pickFile(
       type: FileType.custom,
       allowedExtensions: ['json'],
-      withData: true,
     );
 
-    if (result == null) return 0;
-    final file = result.files.single;
-    final data = file.bytes;
-    if (data == null) return 0;
+    if (file == null) return 0;
+    final data = await file.readAsBytes();
     return (await importFromJson(utf8.decode(data))).length;
   }
 }
