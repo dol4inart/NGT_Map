@@ -240,7 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: Theme.of(context).colorScheme.surface,
                     boxShadow: [
                       BoxShadow(
-                        color: Theme.of(context).colorScheme.shadow.withOpacity(0.3),
+                        color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.3),
                         spreadRadius: 1,
                         blurRadius: 5,
                       ),
