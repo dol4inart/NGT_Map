@@ -34,6 +34,16 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Check CARTO key
+        env:
+          CARTO_API_KEY: ${{ secrets.CARTO_API_KEY }}
+        run: |
+          if [ -n "$CARTO_API_KEY" ]; then
+            echo "CARTO_API_KEY present (length ${#CARTO_API_KEY})"
+          else
+            echo "CARTO_API_KEY MISSING"
+          fi
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos
 
