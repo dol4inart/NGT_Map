@@ -449,7 +449,7 @@ class _MapScreenState extends State<MapScreen> {
       return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
     }
     return 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
-        '?api_key=${MapScreen.cartoApiKey}';
+        '?key=${MapScreen.cartoApiKey}';
   }
 
   Widget _buildRouteDropdown() {
