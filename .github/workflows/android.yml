@@ -41,7 +41,11 @@ jobs:
         run: flutter test
 
       - name: Build APK
-        run: flutter build apk --${{ matrix.build-type }}
+        env:
+          CARTO_API_KEY: ${{ secrets.CARTO_API_KEY }}
+        run: >-
+          flutter build apk --${{ matrix.build-type }}
+          --dart-define=CARTO_API_KEY=$CARTO_API_KEY
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
