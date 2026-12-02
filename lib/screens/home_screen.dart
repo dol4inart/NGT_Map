@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/route.dart';
 import '../services/api_service.dart';
 import '../services/favorites_service.dart';
+import '../services/theme_service.dart';
+import '../widgets/favorite_actions.dart';
 import 'map_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -71,14 +74,59 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _toggleFavorite(RouteWay route) async {
     final isFavorite = await _favoritesService.isFavorite(route);
+    if (!mounted) return;
     
     if (isFavorite) {
+      final confirmed = await confirmRemoveFavorite(context, route);
+      if (confirmed != true) return;
       await _favoritesService.removeFavorite(route);
+      if (!mounted) return;
+      showFavoriteRemovedSnackBar(
+        context,
+        route: route,
+        favoritesService: _favoritesService,
+        onChanged: _loadData,
+      );
     } else {
       await _favoritesService.addFavorite(route);
     }
     
     _loadData();
+  }
+
+  Future<void> _exportFavorites() async {
+    try {
+      final exported = await _favoritesService.exportToFile();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(exported
+              ? 'Избранное экспортировано'
+              : 'Экспорт отменён'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ошибка экспорта: $e')),
+      );
+    }
+  }
+
+  Future<void> _importFavorites() async {
+    try {
+      final count = await _favoritesService.importFromFile();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Импортировано маршрутов: $count')),
+      );
+      _loadData();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ошибка импорта: $e')),
+      );
+    }
   }
 
   @override
@@ -88,6 +136,78 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Карта общественного транспорта'),
         backgroundColor: Colors.blue[700],
         foregroundColor: Colors.white,
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Настройки',
+            icon: const Icon(Icons.settings),
+            onSelected: (value) {
+              switch (value) {
+                case 'export':
+                  _exportFavorites();
+                case 'import':
+                  _importFavorites();
+                default:
+                  final index = int.tryParse(value);
+                  if (index != null) {
+                    context
+                        .read<ThemeService>()
+                        .setMode(AppThemeMode.values[index]);
+                  }
+              }
+            },
+            itemBuilder: (context) {
+              final themeService = context.watch<ThemeService>();
+              return [
+                PopupMenuItem<String>(
+                  enabled: false,
+                  child: Text(
+                    'Тема оформления',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                for (final mode in AppThemeMode.values)
+                  PopupMenuItem<String>(
+                    value: mode.index.toString(),
+                    child: Row(
+                      children: [
+                        Icon(mode.icon, size: 20),
+                        const SizedBox(width: 8),
+                        Text(mode.label),
+                        if (mode == themeService.mode) ...[
+                          const Spacer(),
+                          const Icon(Icons.check, size: 20),
+                        ],
+                      ],
+                    ),
+                  ),
+                const PopupMenuDivider(),
+                const PopupMenuItem<String>(
+                  value: 'export',
+                  child: Row(
+                    children: [
+                      Icon(Icons.file_download, size: 20),
+                      SizedBox(width: 8),
+                      Text('Экспорт избранного'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem<String>(
+                  value: 'import',
+                  child: Row(
+                    children: [
+                      Icon(Icons.file_upload, size: 20),
+                      SizedBox(width: 8),
+                      Text('Импорт избранного'),
+                    ],
+                  ),
+                ),
+              ];
+            },
+          ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -117,10 +237,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.surface,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.grey.withOpacity(0.3),
+                        color: Theme.of(context).colorScheme.shadow.withOpacity(0.3),
                         spreadRadius: 1,
                         blurRadius: 5,
                       ),
@@ -194,14 +314,14 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: Colors.grey[300]!),
+                bottom: BorderSide(color: Theme.of(context).dividerColor),
               ),
             ),
             child: Text(
               'Избранные',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -235,7 +355,7 @@ class _HomeScreenState extends State<HomeScreen> {
           enabled: false,
           child: Container(
             height: 1,
-            color: Colors.grey[300],
+            color: Theme.of(context).dividerColor,
             margin: const EdgeInsets.symmetric(vertical: 8),
           ),
         ),
@@ -258,7 +378,7 @@ class _HomeScreenState extends State<HomeScreen> {
               route.transportTypeName,
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),

@@ -8,6 +8,7 @@ import '../models/vehicle_marker.dart';
 import '../models/route_path.dart';
 import '../services/api_service.dart';
 import '../services/favorites_service.dart';
+import '../widgets/favorite_actions.dart';
 
 class MapScreen extends StatefulWidget {
   final RouteWay selectedRoute;
@@ -282,9 +283,19 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> _toggleFavorite(RouteWay route) async {
     final isFavorite = await _favoritesService.isFavorite(route);
+    if (!mounted) return;
     
     if (isFavorite) {
+      final confirmed = await confirmRemoveFavorite(context, route);
+      if (confirmed != true) return;
       await _favoritesService.removeFavorite(route);
+      if (!mounted) return;
+      showFavoriteRemovedSnackBar(
+        context,
+        route: route,
+        favoritesService: _favoritesService,
+        onChanged: _loadData,
+      );
     } else {
       await _favoritesService.addFavorite(route);
     }
@@ -328,10 +339,10 @@ class _MapScreenState extends State<MapScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.grey.withOpacity(0.3),
+                  color: Theme.of(context).colorScheme.shadow.withOpacity(0.3),
                   spreadRadius: 1,
                   blurRadius: 5,
                 ),
@@ -435,7 +446,7 @@ class _MapScreenState extends State<MapScreen> {
           'Онлайн: $onlineCount',
           style: TextStyle(
             fontSize: 12,
-            color: Colors.grey.shade700,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -455,7 +466,7 @@ class _MapScreenState extends State<MapScreen> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: Colors.grey[300]!),
+                bottom: BorderSide(color: Theme.of(context).dividerColor),
               ),
             ),
             child: Row(
@@ -470,7 +481,7 @@ class _MapScreenState extends State<MapScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: Colors.grey[600],
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -507,7 +518,7 @@ class _MapScreenState extends State<MapScreen> {
           enabled: false,
           child: Container(
             height: 1,
-            color: Colors.grey[300],
+            color: Theme.of(context).dividerColor,
             margin: const EdgeInsets.symmetric(vertical: 8),
           ),
         ),
@@ -530,7 +541,7 @@ class _MapScreenState extends State<MapScreen> {
               route.transportTypeName,
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -588,7 +599,7 @@ class _MapScreenState extends State<MapScreen> {
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -643,7 +654,7 @@ class _MapScreenState extends State<MapScreen> {
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -688,7 +699,7 @@ class _MapScreenState extends State<MapScreen> {
                           'График ${v.graph} • Скорость ${v.speed} км/ч',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade700,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -701,7 +712,7 @@ class _MapScreenState extends State<MapScreen> {
                 'Обновлено: ${v.timeNav}',
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.grey.shade700,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 4),
