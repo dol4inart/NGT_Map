@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
 import 'dart:math' as math;
 
 import '../models/route.dart';
@@ -8,6 +9,7 @@ import '../models/vehicle_marker.dart';
 import '../models/route_path.dart';
 import '../services/api_service.dart';
 import '../services/favorites_service.dart';
+import '../services/marker_color_service.dart';
 import '../widgets/favorite_actions.dart';
 
 class MapScreen extends StatefulWidget {
@@ -244,9 +246,9 @@ class _MapScreenState extends State<MapScreen> {
               angle: angleRad,
               child: Icon(
                 Icons.navigation, // стрелка
-                color: Theme.of(ctx).brightness == Brightness.dark
-                    ? const Color(0xFF9ACD32)
-                    : Colors.black87,
+                color: ctx
+                    .watch<MarkerColorService>()
+                    .colorFor(Theme.of(ctx).brightness),
                 size: 24,
               ),
             ),

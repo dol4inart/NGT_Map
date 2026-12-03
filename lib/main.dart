@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'screens/home_screen.dart';
+import 'services/marker_color_service.dart';
 import 'services/theme_service.dart';
 
 void main() {
@@ -16,23 +17,31 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   final ThemeService _themeService = ThemeService();
+  final MarkerColorService _markerColorService = MarkerColorService();
 
   @override
   void initState() {
     super.initState();
     _themeService.load();
+    _markerColorService.load();
   }
 
   @override
   void dispose() {
     _themeService.dispose();
+    _markerColorService.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider.value(
-      value: _themeService,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<ThemeService>.value(value: _themeService),
+        ChangeNotifierProvider<MarkerColorService>.value(
+          value: _markerColorService,
+        ),
+      ],
       child: Consumer<ThemeService>(
         builder: (context, themeService, _) {
           return MaterialApp(

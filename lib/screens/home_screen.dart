@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 import '../models/route.dart';
 import '../services/api_service.dart';
 import '../services/favorites_service.dart';
+import '../services/marker_color_service.dart';
 import '../services/theme_service.dart';
 import '../widgets/favorite_actions.dart';
+import '../widgets/marker_color_dialog.dart';
 import 'map_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -113,6 +115,27 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _pickMarkerColor(BuildContext context, Brightness brightness) async {
+    final service = context.read<MarkerColorService>();
+    final current =
+        brightness == Brightness.dark ? service.darkColor : service.lightColor;
+    final color = await showDialog<Color>(
+      context: context,
+      builder: (context) => MarkerColorDialog(
+        title: brightness == Brightness.dark
+            ? 'Маркер автобуса: тёмная тема'
+            : 'Маркер автобуса: светлая тема',
+        initialColor: current,
+      ),
+    );
+    if (color == null) return;
+    if (brightness == Brightness.dark) {
+      await service.setDarkColor(color);
+    } else {
+      await service.setLightColor(color);
+    }
+  }
+
   Future<void> _importFavorites() async {
     try {
       final count = await _favoritesService.importFromFile();
@@ -146,6 +169,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   _exportFavorites();
                 case 'import':
                   _importFavorites();
+                case 'markerLight':
+                  _pickMarkerColor(context, Brightness.light);
+                case 'markerDark':
+                  _pickMarkerColor(context, Brightness.dark);
                 default:
                   final index = int.tryParse(value);
                   if (index != null) {
@@ -157,6 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             itemBuilder: (context) {
               final themeService = context.watch<ThemeService>();
+              final markerColors = context.watch<MarkerColorService>();
               return [
                 PopupMenuItem<String>(
                   enabled: false,
@@ -183,6 +211,41 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
+                PopupMenuItem<String>(
+                  enabled: false,
+                  child: Text(
+                    'Цвет маркера автобуса',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: 'markerLight',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.light_mode, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                            'Светлая тема: #${markerColors.lightColorHex}'),
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: 'markerDark',
+                  child: Row(
+                    children: [
+                      const Icon(Icons.dark_mode, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text('Тёмная тема: #${markerColors.darkColorHex}'),
+                      ),
+                    ],
+                  ),
+                ),
                 const PopupMenuDivider(),
                 const PopupMenuItem<String>(
                   value: 'export',
