@@ -1,0 +1,64 @@
+name: Android Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build APK (${{ matrix.build-type }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        build-type: [debug, release]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check CARTO key
+        env:
+          CARTO_API_KEY: ${{ secrets.CARTO_API_KEY }}
+        run: |
+          if [ -n "$CARTO_API_KEY" ]; then
+            echo "CARTO_API_KEY present (length ${#CARTO_API_KEY})"
+          else
+            echo "CARTO_API_KEY MISSING"
+          fi
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test
+
+      - name: Build APK
+        env:
+          CARTO_API_KEY: ${{ secrets.CARTO_API_KEY }}
+        run: >-
+          flutter build apk --${{ matrix.build-type }}
+          --dart-define=CARTO_API_KEY=$CARTO_API_KEY
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ngt-map-${{ matrix.build-type }}-apk
+          path: build/app/outputs/flutter-apk/app-${{ matrix.build-type }}.apk

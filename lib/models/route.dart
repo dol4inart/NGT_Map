@@ -35,6 +35,21 @@ class TransportRouteGroup {
   int get apiType => type + 1;
 }
 
+String transportTypeNameFor(int type) {
+  switch (type) {
+    case 0:
+      return 'Автобус';
+    case 1:
+      return 'Троллейбус';
+    case 2:
+      return 'Трамвай';
+    case 7:
+      return 'Маршрутное такси';
+    default:
+      return 'Неизвестно';
+  }
+}
+
 class RouteWay {
   final String marsh;
   final String name;
@@ -61,6 +76,8 @@ class RouteWay {
   }
 
   String get displayName => '$name ($stopb - $stope)';
+
+  String get transportTypeName => transportTypeNameFor(type);
 
   String get apiUrl {
     final apiType = type + 1;
