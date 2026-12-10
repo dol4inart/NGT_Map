@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/route.dart';
 
 class FavoritesService {
   static const String _favoritesKey = 'favorite_routes';
+  static const String exportFileName = 'ngt_map_favorites.json';
 
   Future<List<RouteWay>> getFavorites() async {
     try {
@@ -63,5 +65,62 @@ class FavoritesService {
       favorites.map((fav) => fav.toJson()).toList(),
     );
     await prefs.setString(_favoritesKey, jsonString);
+  }
+
+  String exportToJson(List<RouteWay> favorites) {
+    return const JsonEncoder.withIndent('  ').convert({
+      'version': 1,
+      'favorites': favorites.map((fav) => fav.toJson()).toList(),
+    });
+  }
+
+  Future<List<RouteWay>> importFromJson(String jsonStr) async {
+    final decoded = json.decode(jsonStr);
+    final List<dynamic> rawFavorites;
+
+    if (decoded is Map && decoded['favorites'] is List) {
+      rawFavorites = decoded['favorites'] as List;
+    } else if (decoded is List) {
+      rawFavorites = decoded;
+    } else {
+      throw const FormatException('Некорректный формат файла избранного');
+    }
+
+    final imported = rawFavorites
+        .whereType<Map>()
+        .map((json) => RouteWay.fromJsonMap(Map<String, dynamic>.from(json)))
+        .toList();
+
+    final favorites = await getFavorites();
+    for (final route in imported) {
+      if (!favorites.any((fav) => fav == route)) {
+        favorites.add(route);
+      }
+    }
+    await _saveFavorites(favorites);
+    return favorites;
+  }
+
+  Future<bool> exportToFile() async {
+    final favorites = await getFavorites();
+    final jsonStr = exportToJson(favorites);
+    final bytes = utf8.encode(jsonStr);
+    final uri = await FilePickerPlatform.instance.saveFile(
+      fileName: exportFileName,
+      bytes: bytes,
+      mimeType: 'application/json',
+    );
+    return uri != null;
+  }
+
+  Future<int> importFromFile() async {
+    final file = await FilePickerPlatform.instance.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+    );
+
+    if (file == null) return 0;
+    final data = await file.readAsBytes();
+    return (await importFromJson(utf8.decode(data))).length;
   }
 }

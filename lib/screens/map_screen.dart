@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
 import 'dart:math' as math;
 
 import '../models/route.dart';
@@ -8,8 +9,12 @@ import '../models/vehicle_marker.dart';
 import '../models/route_path.dart';
 import '../services/api_service.dart';
 import '../services/favorites_service.dart';
+import '../services/marker_color_service.dart';
+import '../widgets/favorite_actions.dart';
 
 class MapScreen extends StatefulWidget {
+  static const String cartoApiKey = String.fromEnvironment('CARTO_API_KEY');
+
   final RouteWay selectedRoute;
 
   const MapScreen({super.key, required this.selectedRoute});
@@ -170,10 +175,12 @@ class _MapScreenState extends State<MapScreen> {
                 child: Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white,
+                    color: Theme.of(ctx).brightness == Brightness.dark
+                        ? const Color(0xFF696969)
+                        : Colors.white,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.15),
+                        color: Colors.black.withValues(alpha: 0.15),
                         blurRadius: 6,
                         offset: const Offset(0, 2),
                       ),
@@ -183,7 +190,9 @@ class _MapScreenState extends State<MapScreen> {
                   child: Icon(
                     Icons.directions_bus,
                     size: 16,
-                    color: Colors.blue.shade700,
+                    color: Theme.of(ctx).brightness == Brightness.dark
+                        ? const Color(0xFFDCDCDC)
+                        : Colors.blue.shade700,
                   ),
                 ),
               ),
@@ -235,9 +244,11 @@ class _MapScreenState extends State<MapScreen> {
             },
             child: Transform.rotate(
               angle: angleRad,
-              child: const Icon(
+              child: Icon(
                 Icons.navigation, // стрелка
-                color: Colors.black87,
+                color: ctx
+                    .watch<MarkerColorService>()
+                    .colorFor(Theme.of(ctx).brightness),
                 size: 24,
               ),
             ),
@@ -282,9 +293,19 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> _toggleFavorite(RouteWay route) async {
     final isFavorite = await _favoritesService.isFavorite(route);
+    if (!mounted) return;
     
     if (isFavorite) {
+      final confirmed = await confirmRemoveFavorite(context, route);
+      if (confirmed != true) return;
       await _favoritesService.removeFavorite(route);
+      if (!mounted) return;
+      showFavoriteRemovedSnackBar(
+        context,
+        route: route,
+        favoritesService: _favoritesService,
+        onChanged: _loadData,
+      );
     } else {
       await _favoritesService.addFavorite(route);
     }
@@ -328,10 +349,10 @@ class _MapScreenState extends State<MapScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.surface,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.grey.withOpacity(0.3),
+                  color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.3),
                   spreadRadius: 1,
                   blurRadius: 5,
                 ),
@@ -359,10 +380,10 @@ class _MapScreenState extends State<MapScreen> {
                     },
                   ),
                   children: [
-                    // OpenStreetMap tiles
+                    // OpenStreetMap / CARTO Dark Matter tiles
                     TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      urlTemplate: _basemapUrlTemplate(context),
+                      subdomains: const ['a', 'b', 'c', 'd'],
                       userAgentPackageName: 'com.dolphinart.nsk_transport_map',
                       tileSize: 256,
                     ),
@@ -399,12 +420,42 @@ class _MapScreenState extends State<MapScreen> {
                       child: _buildVehicleBubble(),
                     ),
                   ),
+
+                // Атрибуция тайлов
+                Align(
+                  alignment: Alignment.bottomRight,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      _usesCartoDarkTiles(context)
+                          ? '© OpenStreetMap contributors, © CARTO'
+                          : '© OpenStreetMap contributors',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Colors.black54,
+                          ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  bool _isDarkTheme(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  bool _usesCartoDarkTiles(BuildContext context) =>
+      _isDarkTheme(context) && MapScreen.cartoApiKey.isNotEmpty;
+
+  String _basemapUrlTemplate(BuildContext context) {
+    if (!_usesCartoDarkTiles(context)) {
+      return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    }
+    return 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+        '?key=${MapScreen.cartoApiKey}';
   }
 
   Widget _buildRouteDropdown() {
@@ -435,7 +486,7 @@ class _MapScreenState extends State<MapScreen> {
           'Онлайн: $onlineCount',
           style: TextStyle(
             fontSize: 12,
-            color: Colors.grey.shade700,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -455,7 +506,7 @@ class _MapScreenState extends State<MapScreen> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: Colors.grey[300]!),
+                bottom: BorderSide(color: Theme.of(context).dividerColor),
               ),
             ),
             child: Row(
@@ -470,7 +521,7 @@ class _MapScreenState extends State<MapScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: Colors.grey[600],
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -507,7 +558,7 @@ class _MapScreenState extends State<MapScreen> {
           enabled: false,
           child: Container(
             height: 1,
-            color: Colors.grey[300],
+            color: Theme.of(context).dividerColor,
             margin: const EdgeInsets.symmetric(vertical: 8),
           ),
         ),
@@ -530,7 +581,7 @@ class _MapScreenState extends State<MapScreen> {
               route.transportTypeName,
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -588,11 +639,11 @@ class _MapScreenState extends State<MapScreen> {
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.2),
+                color: Colors.black.withValues(alpha: 0.2),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -643,11 +694,11 @@ class _MapScreenState extends State<MapScreen> {
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.2),
+                color: Colors.black.withValues(alpha: 0.2),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -688,7 +739,7 @@ class _MapScreenState extends State<MapScreen> {
                           'График ${v.graph} • Скорость ${v.speed} км/ч',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade700,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -701,7 +752,7 @@ class _MapScreenState extends State<MapScreen> {
                 'Обновлено: ${v.timeNav}',
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.grey.shade700,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 4),
